@@ -1,712 +1,239 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PHOTOEAST SLIM - 스마트 포토부스</title>
-  <!-- Tailwind CSS & FontAwesome & QRCode CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <style>
-    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
-    * { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
-    
-    /* 4x6인치 (100x150mm) 인쇄 전용 스타일 */
-    @media print {
-      body * { visibility: hidden !important; }
-      #printArea, #printArea * { visibility: visible !important; }
-      #printArea { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; }
-      @page { size: 4in 6in; margin: 0; }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>앱서랍</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex, nofollow">
+<!-- 아이폰·아이패드 "홈 화면에 추가" 아이콘과 이름 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="앱서랍">
+<meta name="theme-color" content="#0b6e5f">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Do+Hyeon&display=swap">
+<!-- Tailwind v4 브라우저 CDN(배치용 유틸리티), Lucide 아이콘 -->
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.4"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* 레이아웃 개념: 서랍장 — 위에 손잡이(검색·분류), 칸마다 앱 카드가 가지런히 꽂혀 있음 */
+  :root {
+    --bg: #f3f5f4;          /* 바탕: 살짝 초록빛 도는 회색 */
+    --surface: #ffffff;     /* 카드·창 */
+    --surface-2: #e8ecea;   /* 입력칸·칩 바탕 */
+    --line: #d5dcd9;        /* 테두리 */
+    --fg: #17201d;          /* 본문 글자 */
+    --muted: #5d6b66;       /* 보조 글자 */
+    --accent: #0b6e5f;      /* 강조: 칠판 초록 */
+    --accent-fg: #ffffff;
+    --accent-soft: #d6ede8;
+    --warn: #a15c00;  --warn-soft: #fbecd4;
+    --danger: #b42318; --danger-soft: #fbe0dd;
+    --ok: #1f7a3a;    --ok-soft: #dcf1e2;
+    --shadow: 0 1px 2px rgba(20,40,34,.06), 0 4px 14px rgba(20,40,34,.06);
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-display: "Do Hyeon", "IBM Plex Sans KR", "Apple SD Gothic Neo", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101614; --surface: #18201d; --surface-2: #222c28; --line: #2f3b37;
+      --fg: #e7eeeb; --muted: #9aaaa4; --accent: #3fbfa6; --accent-fg: #06211b; --accent-soft: #163a33;
+      --warn: #f0b45c; --warn-soft: #3a2a12; --danger: #f28b82; --danger-soft: #3d1b18;
+      --ok: #7dd598; --ok-soft: #173322; --shadow: 0 1px 2px rgba(0,0,0,.3);
+      color-scheme: dark;
     }
-  </style>
+  }
+  :root[data-theme="dark"] {
+    --bg: #101614; --surface: #18201d; --surface-2: #222c28; --line: #2f3b37;
+    --fg: #e7eeeb; --muted: #9aaaa4; --accent: #3fbfa6; --accent-fg: #06211b; --accent-soft: #163a33;
+    --warn: #f0b45c; --warn-soft: #3a2a12; --danger: #f28b82; --danger-soft: #3d1b18;
+    --ok: #7dd598; --ok-soft: #173322; --shadow: 0 1px 2px rgba(0,0,0,.3);
+    color-scheme: dark;
+  }
+
+  /* 기본 초기화: 숨김 속성 우선, 칸 크기에 테두리·여백 포함 */
+  [hidden] { display: none !important; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { min-height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; -webkit-tap-highlight-color: transparent; }
+  /* Tailwind CDN이 늦거나 막혀도 배치가 깨지지 않도록 쓰는 유틸리티만 직접 정의 */
+  .flex { display: flex; } .flex-col { flex-direction: column; } .flex-wrap { flex-wrap: wrap; }
+  .items-center { align-items: center; } .items-baseline { align-items: baseline; } .justify-end { justify-content: flex-end; }
+  .grid { display: grid; } .relative { position: relative; } .w-full { width: 100%; } .hidden { display: none; }
+  .gap-1\.5 { gap: .375rem; } .gap-2 { gap: .5rem; } .gap-2\.5 { gap: .625rem; } .gap-3 { gap: .75rem; } .gap-4 { gap: 1rem; } .gap-6 { gap: 1.5rem; } .gap-7 { gap: 1.75rem; }
+  .text-sm { font-size: .875rem; }
+  @media (min-width: 640px) { .sm\:inline { display: inline; } .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  h1, h2, h3 { text-wrap: balance; }
+  .logo { font-family: var(--font-display); font-size: 1.6rem; letter-spacing: .01em; line-height: 1; }
+  .muted { color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* 버튼: 터치 최소 44px */
+  .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: 0 1rem; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: var(--surface-2); }
+  .btn-primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .btn-primary:hover { filter: brightness(1.06); background: var(--accent); }
+  .btn-danger { color: var(--danger); }
+  .btn-icon { width: 44px; padding: 0; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn svg, .chip svg { width: 18px; height: 18px; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* 입력칸 */
+  .field label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: .3rem; }
+  .input { width: 100%; min-height: 44px; padding: .55rem .8rem; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); font: inherit; }
+  .input:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+  .hint { font-size: .8rem; color: var(--muted); margin-top: .25rem; }
+  .err { font-size: .85rem; color: var(--danger); min-height: 1.2em; }
+
+  /* 분류 탭·태그 칩 */
+  .tabs { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; }
+  .tab { min-height: 40px; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .tab[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .chip { display: inline-flex; align-items: center; gap: .3rem; min-height: 34px; padding: 0 .75rem; border-radius: 999px; background: var(--surface-2); color: var(--fg); font-size: .85rem; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
+  .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+  /* 상단 점검 알림 띠 */
+  .alert { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; border-radius: 12px; background: var(--danger-soft); color: var(--danger); font-weight: 600; border: 0; width: 100%; text-align: left; cursor: pointer; min-height: 44px; }
+  .demo-note { font-size: .8rem; padding: .35rem .7rem; border-radius: 8px; background: var(--warn-soft); color: var(--warn); }
+
+  /* 섹션 제목 */
+  .sec-title { font-size: .78rem; font-weight: 700; letter-spacing: .08em; color: var(--muted); display: flex; align-items: center; gap: .5rem; }
+  .sec-title .count { font-weight: 500; letter-spacing: 0; }
+
+  /* 앱 카드 */
+  .app-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .card { position: relative; display: flex; gap: .8rem; align-items: flex-start; padding: .9rem; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+  .card:hover { border-color: var(--accent); }
+  .card-link { position: absolute; inset: 0; border-radius: 16px; z-index: 1; }
+  .card-icon { flex: none; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 1.6rem; color: #fff; }
+  .card-body { flex: 1; min-width: 0; }
+  .card-name { font-weight: 700; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .card-desc { color: var(--muted); font-size: .86rem; margin-top: .15rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .badges { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .5rem; }
+  .badge { font-size: .74rem; font-weight: 600; padding: .1rem .5rem; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.danger { background: var(--danger-soft); color: var(--danger); }
+  .card-actions { position: relative; z-index: 2; display: flex; flex-direction: column; gap: .2rem; margin: -.4rem -.4rem 0 0; }
+  .icon-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+  .icon-btn:hover { background: var(--surface-2); color: var(--fg); }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .icon-btn.star-on { color: #d99a00; }
+  .icon-btn.star-on svg { fill: currentColor; }
+
+  /* 즐겨찾기 큰 카드 */
+  .fav-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .fav { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; padding: 1rem; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); min-width: 0; }
+  .fav:hover { border-color: var(--accent); }
+  .fav .card-icon { width: 56px; height: 56px; }
+  .fav-name { font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+
+  /* 최근 사용 가로 줄 */
+  .recent { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .2rem; scrollbar-width: thin; }
+  .recent a { flex: none; display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: .3rem .8rem .3rem .3rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--fg); text-decoration: none; font-weight: 600; font-size: .9rem; }
+  .recent .mini { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; font-size: 1.05rem; }
+  .recent small { color: var(--muted); font-weight: 400; }
+
+  /* 빈 화면 */
+  .empty { text-align: center; padding: 2.5rem 1rem; border: 1px dashed var(--line); border-radius: 16px; color: var(--muted); }
+
+  /* 잠금 화면 */
+  .lock-wrap { min-height: 100vh; display: grid; place-items: center; padding-block: 2rem; }
+  .lock { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 1.75rem 1.5rem; box-shadow: var(--shadow); }
+  .lock-mark { width: 64px; height: 64px; border-radius: 18px; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; margin-bottom: 1rem; }
+  .lock-mark svg { width: 32px; height: 32px; }
+  .check { display: flex; align-items: center; gap: .55rem; min-height: 44px; cursor: pointer; font-size: .92rem; }
+  .check input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+  /* 창(모달) */
+  .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(8,16,13,.45); display: flex; align-items: flex-end; justify-content: center; }
+  @media (min-width: 640px) { .overlay { align-items: center; padding: 1.5rem; } }
+  .sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--surface); color: var(--fg); border-radius: 22px 22px 0 0; padding: 1.25rem max(16px, env(safe-area-inset-right, 0px)) calc(1.25rem + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  @media (min-width: 640px) { .sheet { border-radius: 22px; padding: 1.5rem; } }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: 1rem; }
+  .sheet-head h2 { font-size: 1.15rem; font-weight: 700; }
+  .seg { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .seg button { min-height: 40px; padding: 0 .8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; font-size: .88rem; }
+  .seg button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .swatches { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .swatch { width: 36px; height: 36px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; }
+  .swatch[aria-pressed="true"] { border-color: var(--fg); }
+
+  /* 점 메뉴 */
+  .menu { position: absolute; right: .5rem; top: 3rem; z-index: 5; min-width: 160px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: .3rem; }
+  .menu button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: .5rem; padding: 0 .7rem; border: 0; border-radius: 8px; background: transparent; color: var(--fg); cursor: pointer; font: inherit; text-align: left; }
+  .menu button:hover { background: var(--surface-2); }
+  .menu svg { width: 18px; height: 18px; }
+
+  /* 상단 바 */
+  .topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 21; background: var(--bg); }
+
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); z-index: 60; padding: .75rem 1.1rem; border-radius: 12px; background: var(--fg); color: var(--bg); box-shadow: var(--shadow); max-width: calc(100% - 32px); font-weight: 600; }
+  .toast.error { background: var(--danger); color: #fff; }
+  @media (prefers-reduced-motion: no-preference) { .card, .fav { transition: border-color .15s; } }
+
+  /* 불러오는 중 표시 */
+  .spinner { width: 40px; height: 40px; border-radius: 999px; border: 4px solid var(--surface-2); border-top-color: var(--accent); animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+</style>
 </head>
-<body class="bg-zinc-950 text-white min-h-screen overflow-x-hidden select-none">
-
-  <!-- ========================================================
-       화면 1: 대기 및 6컷 자동 촬영 뷰
-  ======================================================== -->
-  <section id="view-camera" class="relative w-screen h-screen flex flex-col items-center justify-center bg-black overflow-hidden">
-    <!-- 실시간 카메라 스트림 -->
-    <video id="webcam" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover transform -scale-x-100"></video>
-    <div id="flashOverlay" class="absolute inset-0 bg-white opacity-0 pointer-events-none transition-opacity duration-150 z-40"></div>
-
-    <!-- 상단 헤더 & 카운터 -->
-    <div class="absolute top-5 left-0 right-0 px-6 flex justify-between items-center z-20">
-      <div class="bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-white/10 flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
-        <span class="text-xs font-black tracking-widest uppercase">PHOTOEAST PRO</span>
-      </div>
-      <div id="sessionCounterBadge" class="hidden bg-blue-600 text-white text-xs font-black px-4 py-1.5 rounded-full shadow-lg">
-        촬영 중: <span id="currentShotNum">1</span> / 6
-      </div>
-    </div>
-
-    <!-- 대기 모드 컨트롤 독 (4초 / 6초 / 8초 간격 선택 및 시작 버튼) -->
-    <div id="standbyDock" class="absolute inset-0 flex flex-col items-center justify-center z-20 bg-black/35 backdrop-blur-[2px] transition-all">
-      <div class="bg-zinc-900/90 border border-white/10 p-6 rounded-3xl shadow-2xl flex flex-col items-center space-y-5 max-w-sm w-11/12">
-        <div class="text-center">
-          <h2 class="text-xl font-black tracking-tight text-white">포토부스 촬영 준비</h2>
-          <p class="text-xs text-zinc-400 mt-1">총 6컷을 촬영한 후 베스트 컷을 선택합니다.</p>
-        </div>
-
-        <!-- 4초 / 6초 / 8초 인터벌 토글 -->
-        <div class="flex items-center gap-2 bg-black/60 p-1.5 rounded-2xl border border-white/10 w-full justify-between">
-          <span class="text-[11px] font-bold text-zinc-400 pl-3">포즈 시간</span>
-          <div class="flex gap-1">
-            <button onclick="setIntervalTime(4, this)" class="interval-chip px-3 py-1.5 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition">4초</button>
-            <button onclick="setIntervalTime(6, this)" class="interval-chip active bg-blue-600 px-3 py-1.5 rounded-xl text-xs font-bold text-white transition">6초</button>
-            <button onclick="setIntervalTime(8, this)" class="interval-chip px-3 py-1.5 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition">8초</button>
-          </div>
-        </div>
-
-        <button onclick="startSession()" class="w-full bg-white hover:bg-zinc-200 text-black font-black py-4 rounded-2xl text-base shadow-xl flex items-center justify-center gap-2 transition active:scale-95">
-          <i class="fa-solid fa-camera text-blue-600"></i> 촬영 시작하기
-        </button>
-      </div>
-    </div>
-
-    <!-- 카운트다운 디스플레이 -->
-    <div id="countdownBox" class="hidden absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
-      <span id="countdownNumber" class="text-9xl font-black text-white drop-shadow-[0_10px_30px_rgba(0,0,0,0.9)] animate-ping">3</span>
-    </div>
-
-    <!-- 하단 실시간 6컷 썸네일 트레이 -->
-    <div class="absolute bottom-6 left-0 right-0 px-4 z-20 flex justify-center">
-      <div class="bg-black/75 backdrop-blur-md p-2.5 rounded-2xl border border-white/10 flex items-center gap-2 max-w-xl w-full justify-between shadow-2xl">
-        <div id="tray-1" class="tray-slot flex-1 aspect-[3/2] bg-zinc-800/80 rounded-lg border border-dashed border-white/20 flex items-center justify-center text-[10px] text-zinc-500 overflow-hidden font-bold">1</div>
-        <div id="tray-2" class="tray-slot flex-1 aspect-[3/2] bg-zinc-800/80 rounded-lg border border-dashed border-white/20 flex items-center justify-center text-[10px] text-zinc-500 overflow-hidden font-bold">2</div>
-        <div id="tray-3" class="tray-slot flex-1 aspect-[3/2] bg-zinc-800/80 rounded-lg border border-dashed border-white/20 flex items-center justify-center text-[10px] text-zinc-500 overflow-hidden font-bold">3</div>
-        <div id="tray-4" class="tray-slot flex-1 aspect-[3/2] bg-zinc-800/80 rounded-lg border border-dashed border-white/20 flex items-center justify-center text-[10px] text-zinc-500 overflow-hidden font-bold">4</div>
-        <div id="tray-5" class="tray-slot flex-1 aspect-[3/2] bg-zinc-800/80 rounded-lg border border-dashed border-white/20 flex items-center justify-center text-[10px] text-zinc-500 overflow-hidden font-bold">5</div>
-        <div id="tray-6" class="tray-slot flex-1 aspect-[3/2] bg-zinc-800/80 rounded-lg border border-dashed border-white/20 flex items-center justify-center text-[10px] text-zinc-500 overflow-hidden font-bold">6</div>
-      </div>
+<body>
+  <!-- 화면 1: 잠금 화면 (비밀번호 만들기 / 입력) -->
+  <!-- 화면 0: 처음 여는 동안 -->
+  <section id="loadingView" class="wrap lock-wrap" aria-live="polite">
+    <div class="flex flex-col items-center gap-3" style="text-align:center">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="logo" style="font-size:1.4rem">앱서랍</p>
+      <p id="loadingMsg" class="muted">서랍 여는 중...</p>
     </div>
   </section>
 
-  <!-- ========================================================
-       화면 2: 사진 선택(Pick) 및 프레임 커스텀 스튜디오
-  ======================================================== -->
-  <section id="view-custom" class="hidden min-h-screen w-screen p-4 lg:p-8 flex flex-col lg:flex-row gap-6 items-center justify-center bg-zinc-950">
-    <!-- 좌측: 실시간 캔버스 미리보기 -->
-    <div class="flex-1 flex justify-center items-center max-h-[82vh] w-full">
-      <canvas id="previewCanvas" class="max-h-[80vh] max-w-[90vw] object-contain rounded-2xl shadow-2xl border border-zinc-800 bg-zinc-900"></canvas>
-    </div>
+  <section id="lockView" class="wrap lock-wrap" hidden></section>
 
-    <!-- 우측: 커스텀 제어 사이드바 -->
-    <div class="w-full lg:w-[420px] bg-zinc-900/90 border border-zinc-800 p-5 rounded-3xl space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-      <div>
-        <h3 class="text-sm font-black text-white flex items-center gap-1.5">
-          <i class="fa-solid fa-check-double text-blue-500"></i> 베스트 사진 선택 (<span id="selectedCountText">0</span>/<span id="requiredCountText">4</span>)
-        </h3>
-        <p class="text-[11px] text-zinc-400 mt-0.5">터치한 순서대로 프레임에 배치됩니다.</p>
-        <!-- 6컷 선택 그리드 -->
-        <div id="pickGrid" class="grid grid-cols-3 gap-2 mt-2"></div>
-      </div>
-
-      <!-- 프레임 레이아웃 선택 -->
-      <div class="space-y-1.5 pt-2 border-t border-zinc-800">
-        <label class="text-xs font-bold text-zinc-400">프레임 규격</label>
-        <div class="grid grid-cols-3 gap-1.5">
-          <button onclick="setLayout('twin', this)" class="layout-btn active bg-blue-600 text-white py-2 rounded-xl text-xs font-bold transition">세로 4컷 쌍둥이</button>
-          <button onclick="setLayout('2x2', this)" class="layout-btn bg-zinc-800 text-zinc-300 py-2 rounded-xl text-xs font-bold transition">2×2 그리드</button>
-          <button onclick="setLayout('3x3', this)" class="layout-btn bg-zinc-800 text-zinc-300 py-2 rounded-xl text-xs font-bold transition">3×3 그리드</button>
+  <!-- 화면 2: 홈 -->
+  <div id="homeView" hidden>
+    <header class="topbar">
+      <div class="wrap flex items-center gap-3" style="padding-block:.75rem">
+        <div class="flex items-baseline gap-2" style="min-width:0">
+          <span class="logo">앱서랍</span>
+          <span id="appCount" class="muted num text-sm"></span>
+        </div>
+        <div class="flex items-center gap-1.5" style="margin-left:auto">
+          <button id="btnAdd" class="btn btn-primary" type="button"><i data-lucide="plus"></i><span class="hidden sm:inline">앱 추가</span></button>
+          <button id="btnArchive" class="btn btn-icon" type="button" aria-label="보관함" title="보관함"><i data-lucide="archive"></i></button>
+          <button id="btnSettings" class="btn btn-icon" type="button" aria-label="설정" title="설정"><i data-lucide="settings"></i></button>
+          <button id="btnLock" class="btn btn-icon" type="button" aria-label="잠그기" title="잠그기"><i data-lucide="lock"></i></button>
         </div>
       </div>
-
-      <!-- 프레임 배경 색상 -->
-      <div class="space-y-1.5 pt-2 border-t border-zinc-800">
-        <label class="text-xs font-bold text-zinc-400">배경 색상</label>
-        <div class="flex items-center gap-2">
-          <button onclick="setBgColor('#18181b', this)" class="color-btn w-8 h-8 rounded-full bg-zinc-900 border-2 border-blue-500 shadow-sm"></button>
-          <button onclick="setBgColor('#ffffff', this)" class="color-btn w-8 h-8 rounded-full bg-white border border-zinc-700 shadow-sm"></button>
-          <button onclick="setBgColor('#f5f5f0', this)" class="color-btn w-8 h-8 rounded-full bg-[#f5f5f0] border border-zinc-700 shadow-sm"></button>
-          <button onclick="setBgColor('#0f172a', this)" class="color-btn w-8 h-8 rounded-full bg-slate-900 border border-zinc-700 shadow-sm"></button>
-          <button onclick="setBgColor('#4c0519', this)" class="color-btn w-8 h-8 rounded-full bg-rose-950 border border-zinc-700 shadow-sm"></button>
+      <div class="wrap flex flex-col gap-2.5" style="padding-bottom:.75rem">
+        <div class="relative">
+          <i data-lucide="search" class="muted" style="position:absolute;left:.8rem;top:50%;transform:translateY(-50%);width:18px;height:18px"></i>
+          <input id="searchInput" class="input" type="search" placeholder="앱 이름, 설명, 태그로 찾기" autocomplete="off" style="padding-left:2.4rem">
         </div>
+        <div id="categoryTabs" class="tabs" role="group" aria-label="분류"></div>
+        <div id="subTabs" class="tabs" role="group" aria-label="세부 분류" hidden></div>
       </div>
-
-      <!-- 3단 텍스트 각인 -->
-      <div class="space-y-2 pt-2 border-t border-zinc-800">
-        <label class="text-xs font-bold text-zinc-400">프레임 텍스트 설정</label>
-        <input type="text" id="inputTopText" placeholder="상단 문구 (선택 입력)" oninput="renderFinalCanvas()" class="w-full bg-black/60 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-        <input type="text" id="inputMiddleText" placeholder="중간 문구 (선택 입력)" oninput="renderFinalCanvas()" class="w-full bg-black/60 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
-        <input type="text" id="inputBottomText" value="PHOTO STUDIO" placeholder="하단 기본 문구" oninput="renderFinalCanvas()" class="w-full bg-black/60 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white font-bold focus:outline-none focus:border-blue-500">
-      </div>
-
-      <button onclick="goToResultView()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-black py-3.5 rounded-2xl text-sm shadow-xl transition active:scale-95">
-        완성 및 결과 확인하기 <i class="fa-solid fa-arrow-right ml-1"></i>
-      </button>
-    </div>
-  </section>
-
-  <!-- ========================================================
-       화면 3: 수령 허브 (인쇄 / 3종 미디어 다운로드 / QR)
-  ======================================================== -->
-  <section id="view-result" class="hidden min-h-screen w-screen p-4 lg:p-8 flex flex-col lg:flex-row gap-6 items-center justify-center bg-zinc-950">
-    <div id="printArea" class="flex-1 flex justify-center items-center max-h-[82vh] w-full">
-      <canvas id="finalCanvas" class="max-h-[80vh] max-w-[90vw] object-contain rounded-2xl shadow-2xl border border-zinc-800 bg-white"></canvas>
-    </div>
-
-    <div class="w-full lg:w-[400px] bg-zinc-900 border border-zinc-800 p-6 rounded-3xl space-y-5 shadow-2xl">
-      <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
-        <span class="text-xs font-black text-zinc-400">자동 복귀 타이머</span>
-        <span id="autoResetTimer" class="text-xs bg-rose-500/20 text-rose-400 font-bold px-2.5 py-0.5 rounded-full">60초</span>
-      </div>
-
-      <!-- 모바일 원스톱 수령 QR 코드 -->
-      <div class="flex flex-col items-center justify-center bg-zinc-950 p-4 rounded-2xl border border-zinc-800/80">
-        <div id="resultQrCode" class="bg-white p-2.5 rounded-xl"></div>
-        <p class="text-[11px] text-zinc-400 text-center mt-2.5">스마트폰 기본 카메라로 비추면<br><b class="text-white">사진과 2종 영상</b>을 바로 수령할 수 있습니다.</p>
-      </div>
-
-      <!-- 3종 미디어 개별 다운로드 및 인쇄 -->
-      <div class="space-y-2">
-        <button onclick="window.print()" class="w-full bg-white hover:bg-zinc-200 text-black font-black py-3.5 rounded-2xl text-xs flex items-center justify-center gap-2 transition shadow-lg">
-          <i class="fa-solid fa-print"></i> 🖨️ 4×6 즉시 인쇄하기
-        </button>
-        <button onclick="downloadImage()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition">
-          <i class="fa-solid fa-image text-blue-400"></i> 고화질 사진 저장 (.jpg)
-        </button>
-        <button onclick="downloadMotionVideo()" id="btnMotion" class="w-full bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition">
-          <i class="fa-solid fa-film"></i> 3초 모션 루프 비디오 (.webm)
-        </button>
-        <button onclick="downloadTimelapseVideo()" id="btnTimelapse" class="w-full bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition">
-          <i class="fa-solid fa-forward text-amber-300"></i> 2배속 타임랩스 비하인드 (.webm)
-        </button>
-      </div>
-
-      <button onclick="resetBooth()" class="w-full text-center text-xs text-zinc-500 hover:text-white transition py-1">
-        새로운 촬영 시작하기
-      </button>
-    </div>
-  </section>
-
-  <!-- 백그라운드 영상 렌더링용 임시 캔버스 -->
-  <canvas id="motionCanvas" width="600" height="900" class="hidden"></canvas>
-  <canvas id="timelapseCanvas" width="1280" height="720" class="hidden"></canvas>
-  <video id="timelapseRawPlayer" class="hidden" playsinline muted></video>
-
-  <script>
-    // ========================================================
-    // 전역 상태 변수
-    // ========================================================
-    let stream = null;
-    let selectedInterval = 6;
-    let capturedFrames = [];
-    let selectedIndices = [];
-    let currentLayout = 'twin'; // 'twin', '2x2', '3x3'
-    let currentBgColor = '#18181b';
-
-    let rawMediaRecorder = null;
-    let rawChunks = [];
-    let motionBlobUrl = null;
-    let timelapseBlobUrl = null;
-    let resetCountdownInterval = null;
-
-    // Web Audio 신디사이저 (비프음 및 셔터음)
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    function playBeep(freq = 600, dur = 0.08) {
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
-      osc.start(); osc.stop(audioCtx.currentTime + dur);
-    }
-    function playShutter() {
-      playBeep(250, 0.05);
-      setTimeout(() => playBeep(1200, 0.12), 50);
-    }
-
-    // ========================================================
-    // 1. 카메라 초기화
-    // ========================================================
-    async function initCamera() {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user", width: { ideal: 1920 }, height: { ideal: 1080 } },
-          audio: false
-        });
-        document.getElementById('webcam').srcObject = stream;
-      } catch (err) {
-        alert("카메라 접근을 허용해 주세요: " + err.message);
-      }
-    }
-    window.addEventListener('load', initCamera);
-
-    function setIntervalTime(sec, btn) {
-      selectedInterval = sec;
-      document.querySelectorAll('.interval-chip').forEach(b => {
-        b.className = "interval-chip px-3 py-1.5 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition";
-      });
-      btn.className = "interval-chip active bg-blue-600 px-3 py-1.5 rounded-xl text-xs font-bold text-white transition";
-    }
-
-    // ========================================================
-    // 2. 6컷 연속 촬영 및 타임랩스 원본 동시 레코딩
-    // ========================================================
-    async function startSession() {
-      capturedFrames = [];
-      rawChunks = [];
-      document.getElementById('standbyDock').classList.add('hidden');
-      document.getElementById('sessionCounterBadge').classList.remove('hidden');
-
-      // 6개 썸네일 트레이 초기화
-      for (let i = 1; i <= 6; i++) {
-        const slot = document.getElementById(`tray-${i}`);
-        slot.innerHTML = i;
-        slot.className = "tray-slot flex-1 aspect-[3/2] bg-zinc-800/80 rounded-lg border border-dashed border-white/20 flex items-center justify-center text-[10px] text-zinc-500 overflow-hidden font-bold";
-      }
-
-      // 전체 세션 백그라운드 레코딩 시작 (타임랩스 원본)
-      try {
-        rawMediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-        rawMediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) rawChunks.push(e.data); };
-        rawMediaRecorder.start(100);
-      } catch (e) {
-        console.warn("타임랩스 원본 녹화 시작 실패: ", e);
-      }
-
-      // 6컷 순차 촬영 루프
-      for (let shot = 1; shot <= 6; shot++) {
-        document.getElementById('currentShotNum').innerText = shot;
-        await runCountdown(selectedInterval);
-        triggerFlash();
-        captureFrame(shot);
-        await new Promise(r => setTimeout(r, 600));
-      }
-
-      // 타임랩스 원본 레코딩 종료
-      if (rawMediaRecorder && rawMediaRecorder.state !== 'inactive') {
-        rawMediaRecorder.stop();
-        rawMediaRecorder.onstop = () => {
-          const rawBlob = new Blob(rawChunks, { type: 'video/webm' });
-          generate2xTimelapse(rawBlob);
-        };
-      }
-
-      document.getElementById('sessionCounterBadge').classList.add('hidden');
-      setupCustomView();
-    }
-
-    function runCountdown(seconds) {
-      return new Promise(resolve => {
-        let count = seconds;
-        const box = document.getElementById('countdownBox');
-        const num = document.getElementById('countdownNumber');
-        box.classList.remove('hidden');
-        num.innerText = count;
-        playBeep(600, 0.1);
-
-        const timer = setInterval(() => {
-          count--;
-          if (count > 0) {
-            num.innerText = count;
-            playBeep(600, 0.1);
-          } else {
-            clearInterval(timer);
-            box.classList.add('hidden');
-            resolve();
-          }
-        }, 1000);
-      });
-    }
-
-    function triggerFlash() {
-      playShutter();
-      const flash = document.getElementById('flashOverlay');
-      flash.style.opacity = '0.9';
-      setTimeout(() => { flash.style.opacity = '0'; }, 150);
-    }
-
-    function captureFrame(shotIndex) {
-      const video = document.getElementById('webcam');
-      const tempCanvas = document.createElement('canvas');
-      tempCanvas.width = 1200;
-      tempCanvas.height = 800; // 3:2 와이드
-      const ctx = tempCanvas.getContext('2d');
-      // 거울 반전 보정
-      ctx.translate(tempCanvas.width, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
-
-      capturedFrames.push(tempCanvas);
-
-      // 하단 트레이 슬롯 즉시 갱신
-      const slot = document.getElementById(`tray-${shotIndex}`);
-      slot.innerHTML = `<img src="${tempCanvas.toDataURL('image/jpeg', 0.7)}" class="w-full h-full object-cover animate-scale">`;
-      slot.className = "tray-slot flex-1 aspect-[3/2] bg-zinc-900 rounded-lg border-2 border-blue-500 overflow-hidden";
-    }
-
-    // ========================================================
-    // 3. 사진 선택(Pick) 및 커스텀 스튜디오
-    // ========================================================
-    function setupCustomView() {
-      document.getElementById('view-camera').classList.add('hidden');
-      document.getElementById('view-custom').classList.remove('hidden');
-
-      // 기본 4장 자동 선택 (1, 2, 3, 4번)
-      selectedIndices = [0, 1, 2, 3];
-      renderPickGrid();
-      renderFinalCanvas();
-    }
-
-    function getRequiredCount() {
-      return currentLayout === '3x3' ? 9 : 4;
-    }
-
-    function renderPickGrid() {
-      const grid = document.getElementById('pickGrid');
-      grid.innerHTML = '';
-      const req = getRequiredCount();
-      document.getElementById('requiredCountText').innerText = req;
-      document.getElementById('selectedCountText').innerText = selectedIndices.length;
-
-      capturedFrames.forEach((frame, idx) => {
-        const selIdx = selectedIndices.indexOf(idx);
-        const isSelected = selIdx !== -1;
-        const div = document.createElement('div');
-        div.className = `relative aspect-[3/2] rounded-xl overflow-hidden cursor-pointer border-2 transition ${isSelected ? 'border-blue-500 scale-[0.98]' : 'border-zinc-700 opacity-60 hover:opacity-100'}`;
-        div.innerHTML = `
-          <img src="${frame.toDataURL('image/jpeg', 0.6)}" class="w-full h-full object-cover">
-          ${isSelected ? `<span class="absolute top-1 left-1 bg-blue-600 text-white font-black text-[10px] w-5 h-5 rounded-full flex items-center justify-center shadow-lg">${selIdx + 1}</span>` : ''}
-        `;
-        div.onclick = () => toggleSelectPhoto(idx);
-        grid.appendChild(div);
-      });
-    }
-
-    function toggleSelectPhoto(idx) {
-      const existingPos = selectedIndices.indexOf(idx);
-      const req = getRequiredCount();
-
-      if (existingPos !== -1) {
-        selectedIndices.splice(existingPos, 1);
-      } else {
-        if (selectedIndices.length < req) {
-          selectedIndices.push(idx);
-        } else {
-          // 가득 찼으면 첫 번째 것을 빼고 추가
-          selectedIndices.shift();
-          selectedIndices.push(idx);
-        }
-      }
-      renderPickGrid();
-      renderFinalCanvas();
-    }
-
-    function setLayout(layout, btn) {
-      currentLayout = layout;
-      document.querySelectorAll('.layout-btn').forEach(b => {
-        b.className = "layout-btn bg-zinc-800 text-zinc-300 py-2 rounded-xl text-xs font-bold transition";
-      });
-      btn.className = "layout-btn active bg-blue-600 text-white py-2 rounded-xl text-xs font-bold transition";
-
-      // 3x3일 경우 6장 사진 중 반복 보충
-      const req = getRequiredCount();
-      while (selectedIndices.length < req) {
-        selectedIndices.push(selectedIndices.length % capturedFrames.length);
-      }
-      if (selectedIndices.length > req) {
-        selectedIndices = selectedIndices.slice(0, req);
-      }
-
-      renderPickGrid();
-      renderFinalCanvas();
-    }
-
-    function setBgColor(hex, btn) {
-      currentBgColor = hex;
-      document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('border-blue-500', 'border-2'));
-      btn.classList.add('border-blue-500', 'border-2');
-      renderFinalCanvas();
-    }
-
-    // ========================================================
-    // 4. 4×6 캔버스 합성 엔진 (1200 × 1800 px)
-    // ========================================================
-    function renderFinalCanvas() {
-      const canvas = document.getElementById('previewCanvas');
-      canvas.width = 1200;
-      canvas.height = 1800; // 300DPI 4x6 표준 인쇄 해상도
-      const ctx = canvas.getContext('2d');
-
-      // 배경 채우기
-      ctx.fillStyle = currentBgColor;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      const isDark = (currentBgColor === '#18181b' || currentBgColor === '#0f172a' || currentBgColor === '#4c0519');
-      const textColor = isDark ? '#ffffff' : '#18181b';
-      const subTextColor = isDark ? '#a1a1aa' : '#71717a';
-
-      const topText = document.getElementById('inputTopText').value.trim();
-      const midText = document.getElementById('inputMiddleText').value.trim();
-      const btmText = document.getElementById('inputBottomText').value.trim() || 'PHOTO STUDIO';
-
-      // 상단 문구
-      if (topText) {
-        ctx.fillStyle = subTextColor;
-        ctx.font = "bold 22px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(topText, canvas.width / 2, 45);
-      }
-
-      // 프레임별 렌더링
-      if (currentLayout === 'twin') {
-        renderTwinLayout(ctx, textColor, subTextColor, midText, btmText);
-      } else if (currentLayout === '2x2') {
-        render2x2Layout(ctx, textColor, subTextColor, midText, btmText);
-      } else if (currentLayout === '3x3') {
-        render3x3Layout(ctx, textColor, subTextColor, midText, btmText);
-      }
-    }
-
-    // 세로 4컷 쌍둥이 (Twin)
-    function renderTwinLayout(ctx, textColor, subTextColor, midText, btmText) {
-      const leftPositions = [40, 620];
-      const photoW = 480;
-      const photoH = 320;
-      const gap = 24;
-
-      leftPositions.forEach(startX => {
-        let y = 70;
-        for (let i = 0; i < 4; i++) {
-          const frameIdx = selectedIndices[i % selectedIndices.length] ?? 0;
-          const img = capturedFrames[frameIdx];
-          if (img) ctx.drawImage(img, startX + 30, y, photoW, photoH);
-
-          // 첫 번째 사진 바로 아래 중간 문구 삽입
-          if (i === 0 && midText) {
-            ctx.fillStyle = subTextColor;
-            ctx.font = "600 18px sans-serif";
-            ctx.textAlign = "center";
-            ctx.fillText(midText, startX + 270, y + photoH + 18);
-          }
-          y += photoH + gap;
-        }
-
-        // 하단 문구
-        ctx.fillStyle = textColor;
-        ctx.font = "900 24px sans-serif";
-        ctx.textAlign = "center";
-        const today = new Date().toLocaleDateString('ko-KR');
-        ctx.fillText(`${btmText} • ${today}`, startX + 270, 1740);
-      });
-
-      // 중앙 절취 점선 (✂️)
-      ctx.strokeStyle = "rgba(150,150,150,0.3)";
-      ctx.lineWidth = 2;
-      ctx.setLineDash([8, 8]);
-      ctx.beginPath();
-      ctx.moveTo(600, 30);
-      ctx.lineTo(600, 1770);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    // 2×2 와이드 그리드
-    function render2x2Layout(ctx, textColor, subTextColor, midText, btmText) {
-      const pW = 520;
-      const pH = 650;
-      const coords = [
-        { x: 60, y: 120 }, { x: 620, y: 120 },
-        { x: 60, y: 880 }, { x: 620, y: 880 }
-      ];
-
-      for (let i = 0; i < 4; i++) {
-        const frameIdx = selectedIndices[i % selectedIndices.length] ?? 0;
-        const img = capturedFrames[frameIdx];
-        if (img) ctx.drawImage(img, coords[i].x, coords[i].y, pW, pH);
-      }
-
-      if (midText) {
-        ctx.fillStyle = subTextColor;
-        ctx.font = "bold 20px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(midText, 600, 820);
-      }
-
-      ctx.fillStyle = textColor;
-      ctx.font = "900 28px sans-serif";
-      ctx.textAlign = "center";
-      const today = new Date().toLocaleDateString('ko-KR');
-      ctx.fillText(`${btmText} • ${today}`, 600, 1720);
-    }
-
-    // 3×3 인스타그램 그리드
-    function render3x3Layout(ctx, textColor, subTextColor, midText, btmText) {
-      const pW = 340;
-      const pH = 440;
-      const gapX = 30;
-      const gapY = 30;
-      const startX = 60;
-      let startY = 120;
-
-      for (let row = 0; row < 3; row++) {
-        for (let col = 0; col < 3; col++) {
-          const idx = row * 3 + col;
-          const frameIdx = selectedIndices[idx % selectedIndices.length] ?? 0;
-          const img = capturedFrames[frameIdx];
-          const x = startX + col * (pW + gapX);
-          const y = startY + row * (pH + gapY);
-          if (img) ctx.drawImage(img, x, y, pW, pH);
-        }
-      }
-
-      ctx.fillStyle = textColor;
-      ctx.font = "900 28px sans-serif";
-      ctx.textAlign = "center";
-      const today = new Date().toLocaleDateString('ko-KR');
-      ctx.fillText(`${btmText} • ${today}`, 600, 1720);
-    }
-
-    // ========================================================
-    // 5. 수령 허브 및 3종 미디어 생성기
-    // ========================================================
-    function goToResultView() {
-      // previewCanvas를 finalCanvas에 복사
-      const finalCanvas = document.getElementById('finalCanvas');
-      finalCanvas.width = 1200;
-      finalCanvas.height = 1800;
-      const fCtx = finalCanvas.getContext('2d');
-      fCtx.drawImage(document.getElementById('previewCanvas'), 0, 0);
-
-      document.getElementById('view-custom').classList.add('hidden');
-      document.getElementById('view-result').classList.remove('hidden');
-
-      // 3초 모션 루프 비디오 생성
-      generateMotionLoopVideo();
-      // QR 코드 생성
-      generateResultQr();
-      // 60초 자동 리셋 타이머 시작
-      startAutoResetTimer();
-    }
-
-    // 3초 모션 루프 비디오 생성 엔진
-    function generateMotionLoopVideo() {
-      const motionCanvas = document.getElementById('motionCanvas');
-      const mCtx = motionCanvas.getContext('2d');
-      const motionStream = motionCanvas.captureStream(30);
-      const recorder = new MediaRecorder(motionStream, { mimeType: 'video/webm' });
-      const chunks = [];
-
-      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: 'video/webm' });
-        motionBlobUrl = URL.createObjectURL(blob);
-        document.getElementById('btnMotion').classList.remove('opacity-50');
-      };
-
-      recorder.start();
-      let step = 0;
-      const timer = setInterval(() => {
-        const frameIdx = selectedIndices[step % selectedIndices.length] ?? 0;
-        mCtx.drawImage(capturedFrames[frameIdx], 0, 0, motionCanvas.width, motionCanvas.height);
-        step++;
-      }, 500); // 0.5초마다 교차
-
-      setTimeout(() => {
-        clearInterval(timer);
-        recorder.stop();
-      }, 3000); // 3초 녹화
-    }
-
-    // 2배속 타임랩스 비디오 변환 엔진
-    function generate2xTimelapse(rawBlob) {
-      const video = document.getElementById('timelapseRawPlayer');
-      video.src = URL.createObjectURL(rawBlob);
-      video.playbackRate = 2.0;
-
-      video.onloadeddata = () => {
-        video.play();
-        const tCanvas = document.getElementById('timelapseCanvas');
-        const tCtx = tCanvas.getContext('2d');
-        const tStream = tCanvas.captureStream(30);
-        const recorder = new MediaRecorder(tStream, { mimeType: 'video/webm' });
-        const tChunks = [];
-
-        recorder.ondataavailable = e => { if (e.data.size > 0) tChunks.push(e.data); };
-        recorder.onstop = () => {
-          const blob = new Blob(tChunks, { type: 'video/webm' });
-          timelapseBlobUrl = URL.createObjectURL(blob);
-          document.getElementById('btnTimelapse').classList.remove('opacity-50');
-        };
-
-        recorder.start();
-        const drawLoop = () => {
-          if (!video.paused && !video.ended) {
-            tCtx.drawImage(video, 0, 0, tCanvas.width, tCanvas.height);
-            requestAnimationFrame(drawLoop);
-          } else {
-            recorder.stop();
-          }
-        };
-        drawLoop();
-      };
-    }
-
-    // QR 코드 생성
-    function generateResultQr() {
-      const box = document.getElementById('resultQrCode');
-      box.innerHTML = '';
-      const photoUri = document.getElementById('finalCanvas').toDataURL('image/jpeg', 0.85);
-      new QRCode(box, {
-        text: photoUri.substring(0, 1800),
-        width: 140,
-        height: 140
-      });
-    }
-
-    function downloadImage() {
-      const link = document.createElement('a');
-      link.download = `PHOTOEAST_${Date.now()}.jpg`;
-      link.href = document.getElementById('finalCanvas').toDataURL('image/jpeg', 0.95);
-      link.click();
-    }
-
-    function downloadMotionVideo() {
-      if (!motionBlobUrl) return alert("3초 모션 비디오 인코딩 중입니다. 잠시 후 눌러주세요.");
-      const link = document.createElement('a');
-      link.download = `PHOTOEAST_MOTION_${Date.now()}.webm`;
-      link.href = motionBlobUrl;
-      link.click();
-    }
-
-    function downloadTimelapseVideo() {
-      if (!timelapseBlobUrl) return alert("2배속 타임랩스 비디오 처리 중입니다. 잠시 후 눌러주세요.");
-      const link = document.createElement('a');
-      link.download = `PHOTOEAST_TIMELAPSE_${Date.now()}.webm`;
-      link.href = timelapseBlobUrl;
-      link.click();
-    }
-
-    // 60초 자동 복귀 타이머
-    function startAutoResetTimer() {
-      let remain = 60;
-      const badge = document.getElementById('autoResetTimer');
-      badge.innerText = `${remain}초`;
-
-      if (resetCountdownInterval) clearInterval(resetCountdownInterval);
-      resetCountdownInterval = setInterval(() => {
-        remain--;
-        badge.innerText = `${remain}초`;
-        if (remain <= 0) {
-          clearInterval(resetCountdownInterval);
-          resetBooth();
-        }
-      }, 1000);
-    }
-
-    function resetBooth() {
-      if (resetCountdownInterval) clearInterval(resetCountdownInterval);
-      document.getElementById('view-result').classList.add('hidden');
-      document.getElementById('view-custom').classList.add('hidden');
-      document.getElementById('view-camera').classList.remove('hidden');
-      document.getElementById('standbyDock').classList.remove('hidden');
-    }
-  </script>
+    </header>
+
+    <main class="wrap flex flex-col gap-6" style="padding-block:1rem 3rem">
+      <div id="demoNote" class="demo-note" hidden>지금은 예시 데이터로 보는 체험 화면입니다. 저장한 내용은 새로고침하면 처음으로 돌아갑니다.</div>
+      <div id="alertBox"></div>
+      <div id="tagChips" class="flex flex-wrap gap-1.5"></div>
+      <div id="homeSections" class="flex flex-col gap-7"></div>
+    </main>
+  </div>
+
+  <!-- 창(모달)이 들어갈 자리 -->
+  <div id="modalRoot"></div>
+
+  <script src="app.js"></script>
 </body>
 </html>
